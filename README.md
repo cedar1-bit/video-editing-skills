@@ -15,13 +15,27 @@
 - **有口播出片链路**：原始口播 → `koubo-cut`（去口误/气口，导出精剪视频与字幕）→ `koubo-broll-edit`（配花絮/卡片/动效与自动体检出片）
 - **无口播快剪链路**：现场视频/照片 + BGM → `live-vlog-cut`（节拍识别 + 卡点快剪与自动体检出片）
 
-## 本地安装到 Agent 技能目录
+## 快速安装
 
-运行内置挂载脚本，将三个技能自动软链到本机常用的 Agent 技能目录（存在才挂载：`~/.agents/skills`、`~/.claude/skills`、`~/.codex/skills`、`~/.gemini/config/skills`）：
+### 方式一：Git 克隆 + 一键挂载（推荐）
 
 ```bash
+git clone https://github.com/cedar1-bit/video-editing-skills.git
+cd video-editing-skills
 bash scripts/install-local.sh
 ```
+
+脚本会自动将三个技能软链到本机已存在的 Agent 技能目录（`~/.agents/skills`、`~/.claude/skills`、`~/.codex/skills`、`~/.gemini/config/skills`）。
+
+### 方式二：直接下载压缩包（适合手动放入技能目录）
+
+前往本仓库 [Releases v1.0.0](https://github.com/cedar1-bit/video-editing-skills/releases/tag/v1.0.0) 按需下载：
+- `koubo-cut.zip`（Skill ① 剪气口）
+- `koubo-broll-edit.zip`（Skill ② 口播配花絮出片）
+- `live-vlog-cut.zip`（Skill ③ 无口播花絮卡点快剪）
+- `video-editing-skills-all.zip`（三合一完整打包）
+
+解压后把技能文件夹放进你使用的 Agent 客户端的 `skills/` 目录即可。
 
 ## 各技能首次运行准备
 

@@ -24,6 +24,7 @@ assets/fonts/*.otf
 assets/fonts/*.ttf
 
 # Local outputs & media caches
+dist/
 outputs/
 output/
 work/
