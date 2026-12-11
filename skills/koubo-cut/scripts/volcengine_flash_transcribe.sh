@@ -1,0 +1,104 @@
+#!/bin/bash
+#
+# 火山引擎 大模型录音文件极速版（auc_turbo / flash 接口）
+#
+# 用法:
+#   ./volcengine_flash_transcribe.sh <local_file>  [output_dir]   ← 推荐，base64 直传
+#   ./volcengine_flash_transcribe.sh <https://...>  [output_dir]   ← URL 模式
+#
+# 输出: <output_dir>/volcengine_v3_result.json （与标准版同名，下游脚本无需区分引擎）
+#
+# 特点（与标准版对比）:
+#   - 一次请求直出，无需 submit/query 轮询
+#   - 单 X-Api-Key 认证（新版控制台），与标准版共用同一个 VOLCENGINE_API_KEY
+#   - base64 直传是官方文档化方案，不依赖外部图床
+#   - 限制: 音频 ≤ 2h、≤ 100MB
+#   - 极速版 API: https://www.volcengine.com/docs/6561/1631584
+#
+# 请求体构建 / 状态头解析 / 字数统计与标准版共用 lib/volc_common.sh + lib/build_request.py。
+
+set +x
+set -e
+umask 077
+
+AUDIO_INPUT="${1:-}"
+OUT_DIR="${2:-.}"
+
+if [ -z "$AUDIO_INPUT" ]; then
+  echo "❌ 用法: $0 <local_file_or_url> [output_dir]"
+  exit 1
+fi
+
+if [ "${3:-}" != "--allow-upload" ]; then
+  echo "缺少本次音频上传授权；取得用户同意后传 --allow-upload" >&2
+  exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+python3 "$SCRIPT_DIR/lib/transcription_scope.py" audio "$AUDIO_INPUT" "$OUT_DIR"
+
+. "$SCRIPT_DIR/lib/load_api_key.sh"
+. "$SCRIPT_DIR/lib/volc_common.sh"
+
+# 本地文件：校验存在 + 大小（极速版上限 100MB）
+if [[ ! "$AUDIO_INPUT" =~ ^https?:// ]]; then
+  if [ ! -f "$AUDIO_INPUT" ]; then
+    echo "❌ 音频文件不存在: $AUDIO_INPUT"
+    exit 1
+  fi
+  BYTES=$(stat -f%z "$AUDIO_INPUT" 2>/dev/null || stat -c%s "$AUDIO_INPUT" 2>/dev/null)
+  if [ -n "$BYTES" ] && [ "$BYTES" -gt 104857600 ]; then
+    echo "❌ 音频超过 100MB（极速版上限），请改用标准版或先压缩"
+    exit 1
+  fi
+fi
+
+mkdir -p "$OUT_DIR"
+# macOS 自带 mktemp 只替换结尾的 X，X 后面不能再接后缀，否则文件名固定、并发或残留时会失败
+REQ=$(mktemp /tmp/flash_req.XXXXXX) || exit 1
+HDR=$(mktemp /tmp/flash_hdr.XXXXXX) || exit 1
+KEY_HDR=$(mktemp /tmp/flash_key.XXXXXX) || exit 1
+BODY=$(mktemp "$OUT_DIR/.transcribe-response.XXXXXX") || exit 1
+trap 'rm -f "$REQ" "$HDR" "$KEY_HDR" "$BODY"' EXIT
+# API Key 写进只有自己能读的临时文件（mktemp 建的文件权限 600），用 -H @文件 交给 curl，
+# 不出现在命令行参数里（ps 能看到命令行参数）。printf 是 shell 内建命令，不会产生带 key 的进程。
+printf 'X-Api-Key: %s\n' "$API_KEY" > "$KEY_HDR"
+
+echo "🎤 火山引擎 极速版 转录..."
+echo "   仅上传本次明确授权的音频"
+volc_build_request "$AUDIO_INPUT" "$REQ"
+
+HTTP_CODE=$(curl -q -sS --proto "=https" --max-redirs 0 --connect-timeout 15 --max-time 600 -o "$BODY" -D "$HDR" -w "%{http_code}" \
+  -X POST "https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash" \
+  -H "@$KEY_HDR" \
+  -H "X-Api-Resource-Id: volc.bigasr.auc_turbo" \
+  -H "X-Api-Request-Id: $(volc_gen_request_id)" \
+  -H "X-Api-Sequence: -1" \
+  -H "Content-Type: application/json" \
+  --data-binary "@$REQ")
+
+STATUS=$(volc_status "$HDR")
+
+if [ "$STATUS" = "20000000" ]; then
+  python3 "$SCRIPT_DIR/lib/transcription_scope.py" publish "$BODY" "$OUT_DIR"
+  echo "✅ 转录完成: $OUT_DIR/volcengine_v3_result.json"
+  echo "📝 识别结果: $(volc_word_count "$OUT_DIR/volcengine_v3_result.json")"
+  exit 0
+fi
+
+# ── 错误诊断 ─────────────────────────────────────────────
+echo ""
+echo "❌ 转录失败"
+echo "   HTTP: $HTTP_CODE"
+echo "   状态码: ${STATUS:-未返回}"
+echo "   错误响应不回显正文"
+case "$STATUS" in
+  45000010) echo "   提示: API Key 无效，检查 VOLCENGINE_API_KEY 是否来自新版控制台" ;;
+  45000151) echo "   提示: 资源未授权，去控制台开通「录音文件识别极速版」" ;;
+  45000003) echo "   提示: 请求参数错误（可能是音频格式 / 大小不支持）" ;;
+  55000031) echo "   提示: 服务端处理失败，建议稍后重试" ;;
+esac
+echo ""
+echo "响应正文不写入终端日志"
+echo ""
+exit 1

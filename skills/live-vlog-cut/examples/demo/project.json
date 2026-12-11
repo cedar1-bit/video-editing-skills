@@ -1,0 +1,53 @@
+{
+  "event": "演示活动",
+  "city": "示例城市",
+  "music": {
+    "file": "media/demo_beat.wav",
+    "src": 0
+  },
+  "segments": [
+    {
+      "type": "open",
+      "title": ["周末", "线下聚会"],
+      "items": [
+        { "src": "media/scene_1.jpg" },
+        { "src": "media/clip_a.mp4", "t": 0.5 },
+        { "src": "media/scene_2.jpg" },
+        { "src": "media/scene_3.jpg" }
+      ]
+    },
+    {
+      "type": "card",
+      "beats": 4,
+      "src": "media/clip_a.mp4",
+      "t": 1.0,
+      "text": ["示例画面", "关键词第 2 行"]
+    },
+    {
+      "type": "card",
+      "items": [
+        { "src": "media/scene_4.jpg", "beats": 1 },
+        { "src": "media/scene_5.jpg", "beats": 1 },
+        { "src": "media/clip_b.mp4", "t": 0.5, "beats": 2 }
+      ],
+      "text": ["一拍一个镜头", "同一张卡里硬切"]
+    },
+    {
+      "type": "strips",
+      "every": 1,
+      "beats": 5,
+      "title": "这一天",
+      "items": [
+        { "src": "media/scene_1.jpg", "label": "交流" },
+        { "src": "media/scene_3.jpg", "label": "分享" },
+        { "src": "media/clip_b.mp4", "t": 2.0, "label": "实操" }
+      ]
+    },
+    {
+      "type": "end",
+      "beats": 6,
+      "src": "media/scene_6.jpg",
+      "title": ["谢谢观看", "下次见"]
+    }
+  ]
+}

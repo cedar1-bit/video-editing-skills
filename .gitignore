@@ -1,0 +1,35 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node & Python dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Generated fonts (fetched on demand via scripts/fetch_fonts.py)
+assets/fonts/*.otf
+assets/fonts/*.ttf
+
+# Local outputs & media caches
+outputs/
+output/
+work/
+tmp/
+*.mp4
+*.mov
+*.wav
+*.m4a
+!assets/sfx/*.mp3

@@ -1,0 +1,4 @@
+# 可选：跟脸裁竖屏（cut_crop_x / face_crop / view 写 "auto" 时用）。不装也能出片，只是按居中裁切。
+# 版本写死，从 PyPI 官方源安装 OpenCV 官方发布的无界面版本（https://pypi.org/project/opencv-python-headless/）；
+# 它依赖的 numpy 由 pip 按 OpenCV 声明的版本范围一并从 PyPI 安装。
+opencv-python-headless==4.14.0.94
